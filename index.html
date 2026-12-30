@@ -81,16 +81,19 @@ A.push(
 ['corner','analysis','football',['Three ideas for a smarter corner kick','ثلاث أفكار لركلة ركنية أذكى'],['Short options, blockers and late runners.','التمرير القصير والحجز والقادمون من الخلف.'],['A short corner can pull defenders out. A legal block of space frees a runner, and a late arrival is hard to mark.','الركنية القصيرة تسحب المدافعين، وشغل المساحة بشكل قانوني يحرر زميلًا، والقادم متأخرًا تصعب مراقبته.']]);
 const PG={about:[['About us','من نحن'],['THE STANDARD is an independent international sports journalism platform dedicated to accurate reporting, insightful analysis and meaningful stories from around the world of sport. It goes beyond scores and headlines to explore the people, decisions, events and ideas shaping global sport.','THE STANDARD منصة صحافة رياضية دولية مستقلة، تلتزم بالتغطية الدقيقة والتحليل العميق والقصص المؤثرة من عالم الرياضة، وتتجاوز النتائج والعناوين لتستكشف الأشخاص والقرارات والأفكار التي تشكل الرياضة.']],
 editorial:[['Editorial and corrections policy','السياسة التحريرية والتصحيحات'],['Accuracy comes before speed. Facts, opinions and rumours are labelled. No invented quotes or statistics. Errors are corrected openly on the article.','الدقة قبل السرعة. نفصل بين الحقيقة والرأي والشائعة. لا اقتباسات أو إحصاءات مختلقة. ونصحح الأخطاء علنًا على المقال نفسه.']]};
+let REAL=false;
+const bg=a=>a[6]?` style="background:url('${a[6]}') center/cover"`:'';
+const by=a=>a[7]?a[7]+(a[8]?' | '+t(['Source: ','المصدر: '])+a[8]:''):t(['TS demo desk','قسم TS التجريبي']);
 const art=a=>'pic '+(a[0]=='tiebreak'?'court':a[1]=='analysis'?'board':'');
-const card=a=>`<a class="item" href="#${a[0]}"><div class="${art(a)}"></div><span class="cat">${t(S[a[1]])}</span><h3>${t(a[3])}</h3><div>${t(a[4])}</div><div class="meta">${t(['TS demo desk','قسم TS التجريبي'])}</div></a>`;
+const card=a=>`<a class="item" href="#${a[0]}"><div class="${art(a)}"${bg(a)}></div><span class="cat">${t(S[a[1]])}</span><h3>${t(a[3])}</h3><div>${t(a[4])}</div><div class="meta">${by(a)}</div></a>`;
 const list=(h,x)=>`<h2 class="sec">${h}</h2><div class="grid">${x.length?x.map(card).join(''):t(['No stories found.','لا توجد نتائج.'])}</div>`;
 const table=r=>`<table>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 function render(){
 const k=location.hash.slice(1)||'home',a=A.find(x=>x[0]==k),q=document.getElementById('q').value.trim().toLowerCase();
 let h;
 if(q)h=list(t(['Search results','نتائج البحث']),A.filter(x=>JSON.stringify([x[3],x[4],x[5],S[x[1]]]).toLowerCase().includes(q)));
-else if(a)h=`<article><span class="cat">${t(S[a[1]])}</span><h1>${t(a[3])}</h1><p>${t(a[4])}</p><p class="meta">${t(['TS demo desk. Demonstration article, 1 min read','قسم TS التجريبي. مقال تجريبي، قراءة دقيقة'])}</p><div class="${art(a)}"></div><p class="meta">${t(['Image placeholder','مكان الصورة'])}</p>${t(a[5]).split('|').map(p=>`<p>${p}</p>`).join('')}</article>`;
-else if(k=='home')h=`<div class="strip">${t([['Northbridge 2 - 1 Harbour City','Eastvale v Redmont','All scores (demo)'],['نورثبريدج 2 - 1 هاربور سيتي','إيستفيل ضد ريدمونت','كل النتائج (تجريبية)']]).map(x=>`<a href="#scores">${x}</a>`).join('')}</div><section class="front"><div class="col"><h2>${t(['Latest','آخر الأخبار'])}</h2>${[A[1],A[4],A[2]].map(card).join('')}</div><a class="hero" href="#${A[0][0]}"><div class="${art(A[0])}"></div><span class="cat">${t(S[A[0][1]])}</span><h2>${t(A[0][3])}</h2><p>${t(A[0][4])}</p></a><div class="col"><h2>${t(['Opinion and tactics','رأي وتكتيك'])}</h2>${[A[3],A[5]].map(card).join('')}</div></section>`+list(t(S.football),A.filter(x=>x[1]=='football'))+`<div class="band">${list(t(S.analysis),A.filter(x=>x[1]=='analysis'))}</div>`+list(t(S.sports),A.filter(x=>x[1]=='sports'))+`<div class="chips">${t([['Basketball','Tennis','Formula 1','Boxing','MMA','Athletics','Cricket','Volleyball','Rugby','Olympic sports'],['كرة السلة','التنس','فورمولا 1','الملاكمة','الفنون القتالية','ألعاب القوى','الكريكيت','الكرة الطائرة','الرجبي','الرياضات الأولمبية']]).map(x=>`<a href="#sports">${x}</a>`).join('')}</div>`;
+else if(a)h=`<article><span class="cat">${t(S[a[1]])}</span><h1>${t(a[3])}</h1><p>${t(a[4])}</p><p class="meta">${by(a)}</p><div class="${art(a)}"${bg(a)}></div>${t(a[5]).split(/\||\n+/).map(p=>`<p>${p}</p>`).join('')}</article>`;
+else if(k=='home')h=(REAL?'<div hidden>':'')+`<div class="strip">${t([['Northbridge 2 - 1 Harbour City','Eastvale v Redmont','All scores (demo)'],['نورثبريدج 2 - 1 هاربور سيتي','إيستفيل ضد ريدمونت','كل النتائج (تجريبية)']]).map(x=>`<a href="#scores">${x}</a>`).join('')}</div>`+(REAL?'</div>':'')+`<section class="front"><div class="col"><h2>${t(['Latest','آخر الأخبار'])}</h2>${A.slice(1,4).map(card).join('')}</div><a class="hero" href="#${A[0][0]}"><div class="${art(A[0])}"${bg(A[0])}></div><span class="cat">${t(S[A[0][1]])}</span><h2>${t(A[0][3])}</h2><p>${t(A[0][4])}</p></a><div class="col"><h2>${t(['More news','المزيد'])}</h2>${A.slice(4,6).map(card).join('')}</div></section>`+list(t(S.football),A.filter(x=>x[1]=='football'))+`<div class="band">${list(t(S.analysis),A.filter(x=>x[1]=='analysis'))}</div>`+list(t(S.sports),A.filter(x=>x[1]=='sports'))+`<div class="chips">${t([['Basketball','Tennis','Formula 1','Boxing','MMA','Athletics','Cricket','Volleyball','Rugby','Olympic sports'],['كرة السلة','التنس','فورمولا 1','الملاكمة','الفنون القتالية','ألعاب القوى','الكريكيت','الكرة الطائرة','الرجبي','الرياضات الأولمبية']]).map(x=>`<a href="#sports">${x}</a>`).join('')}</div>`;
 else if(k=='scores')h=`<h2 class="sec">${t(['Scores and fixtures (demo)','النتائج والمباريات (تجريبية)'])}</h2>`+table(t([[['Northbridge United','2 - 1','Harbour City','Full time'],['Eastvale','vs','Redmont','Upcoming']],[['نورثبريدج يونايتد','2 - 1','هاربور سيتي','انتهت'],['إيستفيل','ضد','ريدمونت','قادمة']]]));
 else if(k=='transfers')h=`<h2 class="sec">${t(['Transfer centre (demo)','مركز الانتقالات (تجريبي)'])}</h2>`+table(t([[['Player A','Eastvale to Redmont','Confirmed'],['Player B','Harbour City to Northbridge','Rumour, unconfirmed']],[['اللاعب أ','من إيستفيل إلى ريدمونت','مؤكد'],['اللاعب ب','من هاربور سيتي إلى نورثبريدج','شائعة غير مؤكدة']]]));
 else if(PG[k])h=`<article><h1>${t(PG[k][0])}</h1><p>${t(PG[k][1])}</p></article>`;
@@ -99,6 +102,7 @@ document.getElementById('main').innerHTML=h;
 document.getElementById('nav').innerHTML=Object.keys(S).map(x=>`<a href="#${x}" ${x==k?'class="cat"':''}>${t(S[x])}</a>`).join('');
 document.getElementById('foot').innerHTML=Object.keys(PG).map(x=>`<a href="#${x}">${t(PG[x][0])}</a>`).join('')+'<p class="meta">© 2026 THE STANDARD | TS</p>';
 document.getElementById('tag').textContent=t(['Where Sports Meet Journalism.','حيث تلتقي الرياضة بالصحافة.']);
+document.getElementById('note').hidden=REAL;
 document.getElementById('note').textContent=t(['Demonstration edition. Clubs, results and stories are samples, not real news.','نسخة تجريبية. الأندية والنتائج والأخبار أمثلة وليست أخبارًا حقيقية.']);
 document.getElementById('lang').textContent=t(['العربية','English']);
 document.getElementById('q').placeholder=t(['Search stories','ابحث في الأخبار']);
@@ -107,6 +111,15 @@ document.getElementById('lang').onclick=()=>{L=1-L;document.documentElement.lang
 document.getElementById('q').oninput=render;
 onhashchange=()=>{document.getElementById('q').value='';render();scrollTo(0,0)};
 render();
+const U='https://rnhbzhzaafoggttwunuh.supabase.co',KEY='sb_publishable_FjB7ked8VM16ahP8cLgoSg_S_QfRaDX';
+const esc=v=>String(v||'').replace(/[&<>"'|]/g,c=>'&#'+c.charCodeAt(0)+';');
+fetch(U+'/rest/v1/articles?published=eq.true&order=created_at.desc&select=*',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).then(rows=>{
+if(!rows.length)return;
+const two=(r,f)=>[esc(r[f+'_en']||r[f+'_ar']),esc(r[f+'_ar'])];
+REAL=true;A.length=0;
+rows.forEach(r=>A.push(['n'+r.id,r.category,'',two(r,'title'),two(r,'summary'),two(r,'body'),encodeURI(r.image_url||'').replace(/'/g,'%27'),r.created_at.slice(0,10),esc(r.source)]));
+render();
+}).catch(()=>{});
 </script>
 </body>
 </html>
