@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://moscow7x.github.io/pressera/sitemap.xml
