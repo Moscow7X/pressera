@@ -246,5 +246,23 @@ try{const r=await fetch('https://rnhbzhzaafoggttwunuh.supabase.co/functions/v1/c
 #cq button{border-radius:50%;width:44px;height:44px;flex:none;background:#c4101f;color:#fff;border:0}
 #cn{display:block;text-align:center;opacity:.6;padding:0 10px 10px}
   </style>
+  <script>
+(function(){
+  const main=document.getElementById('main');
+  function fix(){
+    main.querySelectorAll('.pic[style]').forEach(d=>{
+      const m=d.style.backgroundImage.match(/url\("?(.*?)"?\)/);
+      if(!m)return;
+      const img=new Image();
+      img.src=m[1];
+      img.alt='';
+      img.style.cssText='display:block;width:100%;height:auto;margin-bottom:10px';
+      d.replaceWith(img);
+    });
+  }
+  new MutationObserver(fix).observe(main,{childList:true,subtree:true});
+  fix();
+})();
+  </script>
 </body>
 </html>
