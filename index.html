@@ -223,7 +223,7 @@ const P=Array.from({length:60},()=>[Math.random(),Math.random(),2+Math.random()*
 <style>#cb{position:fixed;bottom:16px;right:16px;z-index:25;font-size:24px;width:56px;height:56px;border-radius:50%;background:#c4101f;border:0}#cw{position:fixed;bottom:80px;right:16px;z-index:25;width:min(330px,90vw);background:var(--bg);border:2px solid #c4101f;padding:10px}#cw[hidden]{display:none}#cl{max-height:45vh;overflow-y:auto;white-space:pre-wrap}#cl p{background:#8882;padding:8px;margin:6px 0}#cq{display:flex;gap:6px}</style>
 <script>
 // الصق مفتاح anon public بين العلامتين
-const ANON='PASTE_ANON_KEY_HERE';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJuaGJ6aHphYWZvZ2d0dHd1bnVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MjU0ODYsImV4cCI6MjExNDIwMTQ4Nn0.FT5NWO9lflG-n50krUwRsiExu_oLaFteVqvWCnKNOI0';
 (function(){const $=i=>document.getElementById(i);
 const add=x=>{const p=document.createElement('p');p.dir='auto';p.textContent=x;$('cl').appendChild(p);$('cl').scrollTop=1e9;return p};
 const en=()=>document.documentElement.lang=='en',tx=(a,b)=>en()?b:a;
