@@ -324,5 +324,17 @@ new MutationObserver(add).observe(main,{childList:true});add();
   <style>
 .item>div:not([class]),.item>.meta,.hero>p{display:none!important}
   </style>
+  <style>
+.front{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.front>.col{display:contents!important}
+.front>.col>h2{display:none}
+.front>.hero{grid-column:1/-1;order:-1!important}
+.grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:18px!important}
+.item,.grid .item{border:1px solid var(--line)!important;padding:0 0 10px!important}
+.item>*:not(img):not(.pic){margin-inline:10px}
+.item>img,.item>.pic{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover;object-position:top;margin:0 0 8px!important}
+.hero>img,.hero>.pic{width:100%!important;height:auto!important;aspect-ratio:16/9!important;max-height:460px;object-fit:cover;object-position:top}
+.item h3{font-size:20px}
+  </style>
 </body>
 </html>
