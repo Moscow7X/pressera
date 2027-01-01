@@ -233,5 +233,18 @@ $('lang').addEventListener('click',lang);
 $('cq').onsubmit=async e=>{e.preventDefault();const q=$('ci').value.trim();if(!q)return;$('ci').value='';add(q);const p=add('...');
 try{const r=await fetch('https://rnhbzhzaafoggttwunuh.supabase.co/functions/v1/chat',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+ANON},body:JSON.stringify({question:q})}),d=await r.json().catch(()=>({}));p.textContent=r.ok&&d.answer?d.answer:tx('المساعد مش متاح دلوقتي. رقم الخطأ: ','The assistant is unavailable. Error: ')+r.status}catch(x){p.textContent=tx('تعذر الاتصال بالمساعد.','Could not reach the assistant.')}};})();
 </script>
+  <style>
+#cb{box-shadow:0 6px 20px #0005;color:#fff}
+#cw{border:0;border-radius:18px;box-shadow:0 10px 40px #0004;padding:0;width:min(360px,92vw);overflow:hidden}
+#cw>b{display:block;background:#c4101f;color:#fff;padding:12px 16px;font-size:17px}
+#cl{padding:10px;max-height:50vh;min-height:140px;display:flex;flex-direction:column}
+#cl p{max-width:85%;padding:9px 14px;border-radius:16px;margin:4px 0;line-height:1.6}
+#cl p:nth-child(odd){align-self:flex-start;background:#c4101f;color:#fff}
+#cl p:nth-child(even){align-self:flex-end;background:#8883}
+#cq{padding:8px 10px}
+#ci{border-radius:22px;padding:9px 14px}
+#cq button{border-radius:50%;width:44px;height:44px;flex:none;background:#c4101f;color:#fff;border:0}
+#cn{display:block;text-align:center;opacity:.6;padding:0 10px 10px}
+  </style>
 </body>
 </html>
