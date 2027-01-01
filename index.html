@@ -336,5 +336,26 @@ new MutationObserver(add).observe(main,{childList:true});add();
 .hero>img,.hero>.pic{width:100%!important;height:auto!important;aspect-ratio:16/9!important;max-height:460px;object-fit:cover;object-position:top}
 .item h3{font-size:20px}
   </style>
+  <script>
+(function(){
+PG.about[1]=['Pressera is an independent sports journalism platform covering football and other sports. We aim to explain not only what happened but why and how, with tactical analysis alongside the news. We name our sources, separate confirmed news from reports and rumours, and correct mistakes openly. Contact: presseraofficial@gmail.com','Pressera منصة صحافة رياضية مستقلة تغطي كرة القدم والرياضات الأخرى. هدفنا ألا نكتفي بما حدث، بل نشرح لماذا وكيف، مع التحليل التكتيكي إلى جانب الأخبار. نذكر مصادرنا، ونفصل بين الخبر المؤكد والتقارير والشائعات، ونصحح الأخطاء علنًا. للتواصل: presseraofficial@gmail.com'];
+const main=document.getElementById('main');let list=null;
+const load=()=>list||(list=fetch(U+'/rest/v1/articles?published=eq.true&select=*&order=created_at.desc&limit=200',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).catch(()=>[]));
+function el(tag,text){const x=document.createElement(tag);x.textContent=text;return x}
+async function add(){
+  const m=location.hash.match(/^#n(\d+)$/),art=main.querySelector('article');
+  if(!m||!art||art.dataset.extra)return;
+  art.dataset.extra='1';
+  const rows=await load(),me=rows.find(r=>r.id==m[1]);if(!me)return;
+  const en=document.documentElement.lang=='en';
+  if(me.updated_at){const p=el('p',(en?'Last updated: ':'آخر تحديث: ')+new Date(me.updated_at).toLocaleString(en?'en':'ar',{dateStyle:'medium',timeStyle:'short'}));p.className='meta';const h=art.querySelector('h1');h.after(p)}
+  const score=r=>(me.club_id&&r.club_id==me.club_id?2:0)+(r.category==me.category?1:0);
+  const rel=rows.filter(r=>r.id!=me.id&&score(r)).sort((a,b)=>score(b)-score(a)).slice(0,3);
+  if(rel.length){const box=el('div','');box.appendChild(el('h2',en?'Related stories':'أخبار متعلقة'));rel.forEach(r=>{const a=el('a',(en&&r.title_en)||r.title_ar);a.href='#n'+r.id;a.style.cssText='display:block;padding:10px 0;border-bottom:1px solid var(--line);font-weight:700';box.appendChild(a)});art.appendChild(box)}
+}
+new MutationObserver(add).observe(main,{childList:true});
+render();add();
+})();
+  </script>
 </body>
 </html>
