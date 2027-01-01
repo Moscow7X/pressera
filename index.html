@@ -302,5 +302,24 @@ if(location.hash.startsWith('#club')){draw();load()}
 })();
 </script>
 <style>.clubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:14px}.clubcard{border:1px solid var(--line);border-top:4px solid #c4101f;padding:12px;text-align:center}.clubcard img{width:72px;height:72px;object-fit:contain;display:block;margin:0 auto 8px}#cx input{width:100%}</style>
+  <script>
+(function(){
+const main=document.getElementById('main'),cache={};
+const yt=u=>(String(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
+async function add(){
+  const m=location.hash.match(/^#n(\d+)$/),art=main.querySelector('article');
+  if(!m||!art||art.dataset.media)return;
+  art.dataset.media='1';
+  const id=m[1];
+  cache[id]=cache[id]||fetch(U+'/rest/v1/articles?id=eq.'+id+'&select=video_url,gallery',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const r=(await cache[id])[0];if(!r)return;
+  const box=document.createElement('div'),v=yt(r.video_url);
+  if(v){const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+v;f.allowFullscreen=true;f.title='Video';f.style.cssText='width:100%;aspect-ratio:16/9;border:0;margin-top:16px';box.appendChild(f)}
+  (r.gallery||[]).forEach(u=>{const i=document.createElement('img');i.src=u;i.alt='';i.loading='lazy';i.style.cssText='display:block;width:100%;height:auto;margin-top:12px';box.appendChild(i)});
+  art.insertBefore(box,art.querySelector('.share'));
+}
+new MutationObserver(add).observe(main,{childList:true});add();
+})();
+  </script>
 </body>
 </html>
