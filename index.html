@@ -254,5 +254,53 @@ new MutationObserver(fix).observe(main,{childList:true,subtree:true});fix()})();
 function add(){if(nav.querySelector('[data-clubs]'))return;const a=document.createElement('a');a.href='clubs.html';a.setAttribute('data-clubs','');a.textContent=document.documentElement.lang=='en'?'Clubs':'الأندية';nav.appendChild(a)}
 new MutationObserver(add).observe(nav,{childList:true});add()})();
 </script>
+  <script>
+(function(){
+const main=document.getElementById('main'),nav=document.getElementById('nav');
+const en=()=>document.documentElement.lang=='en',tx=(a,e)=>en()?e:a;
+const norm=v=>String(v||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();
+let data=null,q='';
+const get=p=>fetch(U+'/rest/v1/'+p,{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+function el(tag,text,cls){const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x}
+const name=c=>(en()?c.name:c.name_ar)||c.name;
+function link(c){const a=el('a','','clubcard');a.href='#club-'+c.id;if(c.logo){const i=el('img','');i.src=c.logo;i.alt='';a.append(i)}a.append(el('div',name(c)));return a}
+function draw(){
+  const h=location.hash;if(!h.startsWith('#club'))return;
+  const box=el('div','');box.id='cx';
+  if(!data){box.append(el('p',tx('جاري التحميل...','Loading...')));main.replaceChildren(box);return}
+  const c=data.clubs.find(x=>'#club-'+x.id==h);
+  if(h=='#clubs'){
+    const input=el('input','');input.type='search';input.value=q;input.placeholder=tx('ابحث عن نادي','Search for a club');
+    const grid=el('div','','clubgrid');
+    const fill=()=>{grid.replaceChildren(...data.clubs.filter(x=>norm(x.name+' '+x.name_ar).includes(norm(q))).map(link));if(!grid.children.length)grid.append(el('p',tx('لا توجد أندية.','No clubs found.')))};
+    input.oninput=()=>{q=input.value;fill()};fill();
+    box.append(el('h2',tx('الأندية','Clubs'),'sec'),input,grid);
+  }else if(c){
+    const head=el('h2',name(c),'sec');if(c.logo){const i=el('img','');i.src=c.logo;i.alt='';i.style.cssText='width:56px;height:56px;object-fit:contain;vertical-align:middle;margin-inline-end:10px';head.prepend(i)}
+    box.append(head,el('h3',tx('الأخبار','News')));
+    const news=data.news.filter(a=>a.club_id==c.id);
+    news.forEach(a=>{const x=el('a',(en()&&a.title_en)||a.title_ar,'item');x.href='#n'+a.id;box.append(x)});
+    if(!news.length)box.append(el('p',tx('لا توجد أخبار بعد.','No news yet.')));
+    box.append(el('h3',tx('الانتقالات','Transfers')));
+    const same=v=>norm(v)==norm(c.name)||(c.name_ar&&norm(v)==norm(c.name_ar));
+    const moves=data.moves.filter(m=>same(m.from_club)||same(m.to_club));
+    const st={confirmed:'🟢',possible:'🟡',failed:'🔴',rumour:'✖'};
+    moves.forEach(m=>box.append(el('p',(st[m.status]||'✖')+' '+m.player+': '+m.from_club+(en()?' → ':' ← ')+m.to_club,'item')));
+    if(!moves.length)box.append(el('p',tx('لا توجد انتقالات بعد.','No transfers yet.')));
+  }
+  main.replaceChildren(box);
+}
+async function load(){
+  const [clubs,news,moves]=await Promise.all([get('clubs?select=*&order=name'),get('articles?published=eq.true&select=id,title_ar,title_en,club_id&order=created_at.desc'),get('transfers?select=*&order=created_at.desc')]);
+  data={clubs,news,moves};draw();
+}
+function fixLink(){const a=nav.querySelector('[data-clubs]');if(a&&a.getAttribute('href')!='#clubs')a.setAttribute('href','#clubs')}
+new MutationObserver(fixLink).observe(nav,{childList:true,subtree:true});fixLink();
+new MutationObserver(()=>{if(location.hash.startsWith('#club')&&!main.querySelector('#cx'))draw()}).observe(main,{childList:true});
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#club')){draw();load()}});
+if(location.hash.startsWith('#club')){draw();load()}
+})();
+</script>
+<style>.clubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:14px}.clubcard{border:1px solid var(--line);border-top:4px solid #c4101f;padding:12px;text-align:center}.clubcard img{width:72px;height:72px;object-fit:contain;display:block;margin:0 auto 8px}#cx input{width:100%}</style>
 </body>
 </html>
