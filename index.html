@@ -357,5 +357,50 @@ new MutationObserver(add).observe(main,{childList:true});
 render();add();
 })();
   </script>
+  <script>
+(function(){
+const TOP=[['uefa.champions','دوري الأبطال','Champions League'],['eng.1','الدوري الإنجليزي','Premier League'],['esp.1','الدوري الإسباني','La Liga'],['ita.1','الدوري الإيطالي','Serie A'],['ger.1','الدوري الألماني','Bundesliga'],['fra.1','الدوري الفرنسي','Ligue 1'],['egy.1','الدوري المصري','Egyptian League'],['ksa.1','الدوري السعودي','Saudi League'],['all','باقي الماتشات','Other matches']];
+let open='',busy=0;
+const day=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10).replace(/-/g,'');
+const get=code=>fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${code}/scoreboard?dates=${day(-1)}-${day(1)}&limit=300`).then(r=>r.ok?r.json():null).then(d=>d&&d.events||[]).catch(()=>null);
+const widget=()=>fetch(U+'/rest/v1/featured?id=eq.1&select=url',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).then(r=>r[0]&&r[0].url||'').catch(()=>'');
+function el(tag,text,cls){const x=document.createElement(tag);x.textContent=text||'';if(cls)x.className=cls;return x}
+function card(e,en){
+  const c=e.competitions[0],side=w=>c.competitors.find(x=>x.homeAway==w)||c.competitors[0],h=side('home'),a=side('away'),st=e.status.type.state;
+  const box=el('div','','match');
+  const time=new Date(e.date).toLocaleTimeString(en?'en':'ar',{hour:'numeric',minute:'2-digit'});
+  box.appendChild(el('div',st=='in'?'🔴 '+(en?'LIVE ':'مباشر ')+(e.status.displayClock||''):st=='pre'?time:(en?'Finished':'انتهت'),'meta'));
+  const row=el('div','','teams');row.append(el('b',h.team.displayName),el('strong',st=='pre'?time:h.score+' : '+a.score),el('b',a.team.displayName));row.children[1].dir='ltr';box.appendChild(row);
+  if(open==e.id){const det=el('div','','det');(c.details||[]).filter(d=>d.scoringPlay||d.redCard).forEach(d=>det.appendChild(el('div',(d.redCard?'🟥 ':'⚽ ')+((d.clock&&d.clock.displayValue)||'')+' '+(d.athletesInvolved||[]).map(p=>p.displayName).join(', '))));if(!det.children.length)det.appendChild(el('div',en?'No details yet.':'لا توجد تفاصيل بعد.'));box.appendChild(det)}
+  box.onclick=ev=>{ev.stopPropagation();open=open==e.id?'':e.id;window.scores()};
+  return box;
+}
+window.scores=async function(){
+  const target=document.getElementById('sc');if(!target||location.hash!='#scores')return;
+  const my=++busy,en=document.documentElement.lang=='en';
+  if(!target.firstChild)target.appendChild(el('p',en?'Loading...':'جاري التحميل...'));
+  const [url,...lists]=await Promise.all([widget(),...TOP.map(l=>get(l[0]))]);
+  if(my!=busy||!target.isConnected)return;
+  const seen=new Set(),today=new Date().toDateString(),nodes=[el('h2',en?"Today's matches":'ماتشات النهارده','sec')];
+  if(/^https:\/\/[a-z]+\.sofascore\.com\//.test(url)){
+    let f=target.querySelector('iframe');
+    if(!f||f.getAttribute('src')!=url){f=el('iframe');f.src=url;f.title='Sofascore';f.style.cssText='width:100%;height:420px;border:0'}
+    nodes.push(el('h3',en?'Featured match':'ماتش القمة'),f);
+  }
+  let count=0;
+  lists.forEach((list,i)=>{
+    const m=(list||[]).filter(e=>!seen.has(e.id)&&(new Date(e.date).toDateString()==today||e.status.type.state=='in'));
+    if(!m.length)return;
+    const rank={in:0,pre:1,post:2};m.sort((a,b)=>rank[a.status.type.state]-rank[b.status.type.state]||new Date(a.date)-new Date(b.date));
+    nodes.push(el('h3',TOP[i][en?2:1]));
+    m.forEach(e=>{seen.add(e.id);count++;nodes.push(card(e,en))});
+  });
+  if(!count)nodes.push(el('p',lists.every(l=>l===null)?(en?'Results are not available right now.':'النتائج غير متاحة حاليًا.'):(en?'No matches found today.':'لا توجد مباريات متاحة النهارده.')));
+  nodes.push(el('p',en?'Tap a match for details. Data: ESPN':'اضغط على المباراة للتفاصيل. البيانات: ESPN','meta'));
+  target.replaceChildren(...nodes);
+};
+window.scores();
+})();
+  </script>
 </body>
 </html>
