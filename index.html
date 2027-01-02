@@ -512,5 +512,94 @@ draw(true);
 .back{margin-top:14px}.ev{border-bottom:1px solid var(--line);padding:6px 0;margin:0}.stat2{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px}
 .pitches{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.pitch{background:repeating-linear-gradient(#17653a 0 40px,#1c7443 40px 80px);color:#fff;border-radius:14px;padding:10px;text-align:center}.pline{display:flex;justify-content:space-around;margin:14px 0}.pl{width:64px;font-size:12px}.pl i{display:block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#c4101f;border:2px solid #fff;margin:auto;font-style:normal;font-weight:700}
 </style>
+  <script>
+(function(){
+const main=document.getElementById('main'),API='https://site.api.espn.com/apis/site/v2/sports/soccer/';
+const TOP=[['uefa.champions','دوري الأبطال','Champions League'],['eng.1','الدوري الإنجليزي','Premier League'],['esp.1','الدوري الإسباني','La Liga'],['ita.1','الدوري الإيطالي','Serie A'],['ger.1','الدوري الألماني','Bundesliga'],['fra.1','الدوري الفرنسي','Ligue 1'],['egy.1','الدوري المصري','Egyptian League'],['ksa.1','الدوري السعودي','Saudi League'],['eng.fa','كأس الاتحاد الإنجليزي','FA Cup'],['all','باقي الماتشات','Other matches']];
+let sel=null,seq=0,clubs=null,drawn='';
+const en=()=>document.documentElement.lang=='en',tx=(a,e)=>en()?e:a;
+function el(tag,text,cls){const x=document.createElement(tag);x.textContent=text==null?'':text;if(cls)x.className=cls;return x}
+const json=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+const day=n=>{const d=new Date(Date.now()+n*864e5);return d.toISOString().slice(0,10).replace(/-/g,'')};
+async function events(code){
+  let d=await json(API+code+'/scoreboard?dates='+day(-1)+'-'+day(1)+'&limit=300');
+  if(!d||!(d.events||[]).length)d=await json(API+code+'/scoreboard')||d;
+  return d?d.events||[]:null;
+}
+function teamName(t){const c=!en()&&clubs.find(c=>c.name_ar&&[t.displayName,t.shortDisplayName,t.name].some(n=>n&&n.toLowerCase()==c.name.toLowerCase()));return c?c.name_ar:t.displayName}
+function crest(t){const i=el('img');i.alt='';i.className='crest';const u=t.logo||(t.logos&&t.logos[0]&&t.logos[0].href);if(u)i.src=u;return i}
+function head(e){
+  const c=e.competitions[0],side=w=>c.competitors.find(x=>x.homeAway==w)||c.competitors[0],h=side('home'),a=side('away'),st=(e.status||c.status).type.state,clock=(e.status||c.status).displayClock;
+  const when=e.date||c.date,time=new Date(when).toLocaleTimeString(en()?'en':'ar',{hour:'numeric',minute:'2-digit'});
+  const row=el('div','','mrow'),team=x=>{const d=el('div','','mteam');d.append(crest(x.team),el('b',teamName(x.team)));return d};
+  const mid=el('div','','mmid'),score=el('strong',st=='pre'?time:h.score+' : '+a.score);score.dir='ltr';
+  mid.append(score,el('small',st=='in'?'🔴 '+tx('مباشر ','LIVE ')+(clock||''):st=='pre'?tx('لم تبدأ','Not started'):tx('انتهت','Full time')));
+  row.append(team(h),mid,team(a));return row;
+}
+function pitch(r){
+  const p=el('div','','pitch');
+  p.appendChild(el('b',teamName(r.team)+(r.formation?' ('+r.formation+')':'')));
+  const players=(r.roster||[]).filter(x=>x.starter);
+  const line=x=>{const a=((x.position&&x.position.abbreviation)||'').toUpperCase();return a=='G'?0:/^(CD|LB|RB|D|SW)|B(-|$)/.test(a)?1:/^(F|CF|ST|LF|RF|S)/.test(a)?3:2};
+  [3,2,1,0].forEach(n=>{const row=el('div','','pline');players.filter(x=>line(x)==n).forEach(x=>{const d=el('div','','pl');d.append(el('i',x.jersey),el('span',x.athlete.shortName||x.athlete.displayName));row.appendChild(d)});p.appendChild(row)});
+  return p;
+}
+async function detail(box,my){
+  const d=await json(API+sel.code+'/summary?event='+sel.id);if(my!=seq)return;
+  const comp=d&&d.header&&d.header.competitions[0];
+  if(!comp){box.replaceChildren(backButton(),el('p',tx('التفاصيل مش متاحة دلوقتي.','Details are not available right now.')));return}
+  const nodes=[backButton(),head({date:comp.date,status:comp.status,competitions:[comp]})];
+  const title=(a,e)=>nodes.push(el('h3',tx(a,e),'sec'));
+  const key=(d.keyEvents||[]).filter(k=>/goal|card|substitution/i.test((k.type&&k.type.text)||''));
+  if(key.length){title('أحداث الماتش','Match events');key.forEach(k=>{const p=el('p',((k.clock&&k.clock.displayValue)||'')+' '+(/red/i.test(k.type.text)?'🟥':/yellow/i.test(k.type.text)?'🟨':/substitution/i.test(k.type.text)?'🔁':'⚽')+' '+(k.text||k.type.text),'ev');p.dir='auto';nodes.push(p)})}
+  const rosters=(d.rosters||[]).filter(r=>(r.roster||[]).some(x=>x.starter));
+  if(rosters.length){title('التشكيلة','Line-ups');const w=el('div','','pitches');rosters.forEach(r=>w.appendChild(pitch(r)));nodes.push(w)}
+  const teams=(d.boxscore&&d.boxscore.teams)||[];
+  if(teams.length==2){
+    const names={possessionPct:'الاستحواذ %',totalShots:'التسديدات',shotsOnTarget:'على المرمى',wonCorners:'الركنيات',foulsCommitted:'الأخطاء',offsides:'التسلل',saves:'تصديات الحارس'};
+    const home=teams.find(t=>t.homeAway=='home')||teams[0],away=teams.find(t=>t!=home),rows=[];
+    (home.statistics||[]).forEach(s=>{if(!names[s.name])return;const o=(away.statistics||[]).find(x=>x.name==s.name);if(!o)return;const r=el('div','','stat2');r.append(el('b',s.displayValue),el('span',en()?s.label||s.name:names[s.name]),el('b',o.displayValue));rows.push(r)});
+    if(rows.length){title('الإحصائيات','Statistics');nodes.push(...rows)}
+  }
+  const talk=(d.commentary||[]).slice().reverse().slice(0,30);
+  if(talk.length){title('التعليق المباشر (بالإنجليزي)','Live commentary');talk.forEach(c=>{const p=el('p',((c.time&&c.time.displayValue)||'')+' '+c.text,'ev');p.dir='ltr';nodes.push(p)})}
+  box.replaceChildren(...nodes);
+}
+function backButton(){const b=el('button',tx('→ كل الماتشات','← All matches'),'back');b.onclick=()=>{sel=null;draw(true)};return b}
+async function list(box,my){
+  const lists=await Promise.all(TOP.map(l=>events(l[0])));if(my!=seq)return;
+  const seen=new Set(),today=new Date().toDateString(),nodes=[el('h2',tx('ماتشات النهارده','Today\'s matches'),'sec')];let count=0;
+  lists.forEach((l,i)=>{
+    const m=(l||[]).filter(e=>!seen.has(e.id)&&(new Date(e.date).toDateString()==today||e.status.type.state=='in'));
+    if(!m.length)return;
+    nodes.push(el('h3',TOP[i][en()?2:1]));
+    m.sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(e=>{seen.add(e.id);count++;const c=head(e);c.classList.add('pick');c.onclick=()=>{sel={id:e.id,code:TOP[i][0]};draw(true);scrollTo(0,0)};nodes.push(c)});
+  });
+  if(!count)nodes.push(el('p',lists.every(l=>l===null)?tx('تعذر تحميل الماتشات، جرّب تاني.','Could not load matches.'):tx('المصدر مفيهوش ماتشات النهارده.','The source lists no matches today.')));
+  nodes.push(el('p',tx('اضغط على الماتش للمتابعة. البيانات: ESPN','Tap a match to follow it. Data: ESPN'),'meta'));
+  box.replaceChildren(...nodes);
+}
+async function draw(fresh){
+  if(location.hash!='#scores')return;
+  let box=main.querySelector('#mx');
+  if(!box){box=el('div');box.id='mx';main.appendChild(box);fresh=true}
+  const key=(sel?sel.id:'list')+en();if(fresh||key!=drawn)box.replaceChildren(el('p',tx('جاري التحميل...','Loading...')));drawn=key;
+  const my=++seq;
+  if(!clubs){clubs=await fetch(U+'/rest/v1/clubs?select=name,name_ar',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).catch(()=>[]);if(my!=seq)return}
+  sel?detail(box,my):list(box,my);
+}
+new MutationObserver(()=>{if(location.hash=='#scores'&&!main.querySelector('#mx'))draw(true)}).observe(main,{childList:true});
+addEventListener('hashchange',()=>{sel=null});
+setInterval(()=>draw(false),30000);
+draw(true);
+})();
+</script>
+<style>
+#sc,#trk{display:none!important}
+.mrow{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.pick{cursor:pointer}.pick:hover{border-color:#c4101f}
+.mteam b{display:block}.crest{width:44px;height:44px;object-fit:contain}.mmid strong{display:block;font-size:24px}.mmid small{color:#c4101f;font-weight:700}
+.back{margin-top:14px}.ev{border-bottom:1px solid var(--line);padding:6px 0;margin:0}.stat2{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px}
+.pitches{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.pitch{background:repeating-linear-gradient(#17653a 0 40px,#1c7443 40px 80px);color:#fff;border-radius:14px;padding:10px;text-align:center}.pline{display:flex;justify-content:space-around;margin:14px 0}.pl{width:64px;font-size:12px}.pl i{display:block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#c4101f;border:2px solid #fff;margin:auto;font-style:normal;font-weight:700}
+</style>
 </body>
 </html>
