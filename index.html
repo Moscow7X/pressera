@@ -601,5 +601,21 @@ draw(true);
 .back{margin-top:14px}.ev{border-bottom:1px solid var(--line);padding:6px 0;margin:0}.stat2{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px}
 .pitches{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.pitch{background:repeating-linear-gradient(#17653a 0 40px,#1c7443 40px 80px);color:#fff;border-radius:14px;padding:10px;text-align:center}.pline{display:flex;justify-content:space-around;margin:14px 0}.pl{width:64px;font-size:12px}.pl i{display:block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#c4101f;border:2px solid #fff;margin:auto;font-style:normal;font-weight:700}
 </style>
+  <script>
+(function(){
+  const real=window.fetch.bind(window);
+  const day=n=>{const d=new Date(Date.now()+n*864e5);return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+  window.fetch=async function(u,o){
+    if(typeof u!='string'||!u.includes('/scoreboard?dates='))return real(u,o);
+    const base=u.split('?')[0];
+    const lists=await Promise.all([base,base+'?dates='+day(0),base+'?dates='+day(-1)].map(x=>real(x).then(r=>r.ok?r.json():null).catch(()=>null)));
+    const all=new Map();
+    lists.forEach(d=>d&&(d.events||[]).forEach(e=>all.set(e.id,e)));
+    return new Response(JSON.stringify({events:[...all.values()]}),{status:lists.some(Boolean)?200:503});
+  };
+  const box=document.getElementById('mx');
+  if(box)box.remove();
+})();
+  </script>
 </body>
 </html>
